@@ -1,0 +1,15 @@
+id: it-smb-ntlm
+name: SMB2 / NTLMSSP Windows File Sharing
+category: it
+severity: medium
+protocol: SMB
+ports:
+  - 445
+proto: tcp
+is_ot: false
+match_banners:
+  - windows
+  - ntlm
+  - domain
+description: SMB2 service exposing NTLMSSP host, domain, and OS build metadata.
+remediation: Restrict port 445 to trusted administrative segments and enforce SMB signing.

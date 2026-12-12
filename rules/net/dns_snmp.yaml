@@ -1,0 +1,17 @@
+id: net-dns-snmp-exposure
+name: Core Network Infrastructure Telemetry (DNS / SNMP)
+category: net
+severity: medium
+protocol: SNMP
+ports:
+  - 53
+  - 161
+proto: udp
+is_ot: false
+match_banners:
+  - "comm: public"
+  - "comm: private"
+  - recursion
+  - version.bind
+description: Core network service responding to default SNMP community strings or exposing DNS metadata.
+remediation: Migrate to SNMPv3 with authPriv and restrict DNS recursion to internal resolvers.

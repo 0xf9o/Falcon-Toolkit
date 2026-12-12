@@ -12,6 +12,7 @@ bin/
 *.prof
 
 # Falcon Runtime Databases & Workspaces
+.falcon/
 data/
 *.db
 *.db-wal

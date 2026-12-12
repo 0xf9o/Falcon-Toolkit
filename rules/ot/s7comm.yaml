@@ -1,0 +1,15 @@
+id: ot-siemens-s7
+name: Siemens S7comm PLC Communication
+category: ot
+severity: critical
+protocol: Siemens-S7
+ports:
+  - 102
+proto: tcp
+is_ot: true
+match_banners:
+  - simatic
+  - siemens
+  - pdu
+description: Siemens S7comm ISO-on-TCP interface reachable without network-level isolation.
+remediation: Place S7 controllers in a dedicated Purdue Level 1/2 cell zone and block direct IT access.

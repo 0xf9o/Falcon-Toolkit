@@ -1,0 +1,16 @@
+id: ot-modbus-tcp
+name: Modbus TCP Industrial Controller
+category: ot
+severity: high
+protocol: Modbus-TCP
+ports:
+  - 502
+proto: tcp
+is_ot: true
+match_banners:
+  - modbus
+  - schneider
+  - modicon
+  - unit id
+description: Unauthenticated Modbus TCP service exposing PLC coils and holding registers.
+remediation: Isolate behind an industrial firewall and permit access only from authorized SCADA/HMI peers.

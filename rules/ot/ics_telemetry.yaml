@@ -1,0 +1,25 @@
+id: ot-ics-telemetry
+name: Industrial Telemetry and Automation Protocols (OPC-UA / DNP3 / IEC-104 / BACnet / ENIP / MQTT)
+category: ot
+severity: high
+protocol: OPC-UA
+ports:
+  - 4840
+  - 20000
+  - 2404
+  - 47808
+  - 44818
+  - 1883
+  - 8883
+proto: tcp
+is_ot: true
+match_banners:
+  - opc-ua
+  - dnp3
+  - iec-104
+  - bacnet
+  - ethernet/ip
+  - mqtt
+  - anonymous
+description: Operational technology protocol listener detected; verify safe rate limiting and zone isolation.
+remediation: Enforce OT DMZ inspection, TLS/authentication where supported, and strict egress/ingress ACLs.

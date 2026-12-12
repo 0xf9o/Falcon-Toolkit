@@ -1,0 +1,19 @@
+id: net-tls-weak-posture
+name: Legacy TLS Version or Weak Cipher Suite
+category: net
+severity: medium
+protocol: TLS
+ports:
+  - 443
+  - 8443
+  - 636
+  - 8883
+proto: tcp
+is_ot: false
+match_banners:
+  - tls 1.0
+  - tls 1.1
+  - weak_cipher
+  - expired
+description: TLS endpoint negotiating deprecated protocol versions, weak ciphers, or expired certificates.
+remediation: Upgrade service configuration to TLS 1.2+ with AEAD cipher suites and valid certificates.

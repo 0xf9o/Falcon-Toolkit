@@ -1,0 +1,22 @@
+id: it-infra-databases-containers
+name: Unauthenticated Databases and Container Orchestration APIs
+category: it
+severity: high
+protocol: Redis
+ports:
+  - 1433
+  - 5432
+  - 6379
+  - 2375
+  - 6443
+  - 10250
+proto: tcp
+is_ot: false
+match_banners:
+  - pong
+  - docker
+  - kubernetes
+  - postgres
+  - mssql
+description: Database or container orchestration control plane reachable across network boundaries.
+remediation: Require TLS client certificates/authentication and bind management APIs to private control subnets.

@@ -1,0 +1,18 @@
+id: it-remote-admin
+name: Remote Administration Surface (RDP / WinRM / SSH)
+category: it
+severity: medium
+protocol: RDP
+ports:
+  - 3389
+  - 5985
+  - 5986
+proto: tcp
+is_ot: false
+match_banners:
+  - rdp
+  - winrm
+  - wsman
+  - negotiate
+description: Remote management endpoint capable of serving as an IT-to-OT jump/bastion pivot.
+remediation: Enforce MFA, network-level authentication (NLA), and jump-host segmentation.
