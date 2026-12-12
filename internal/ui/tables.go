@@ -291,6 +291,8 @@ func RenderDryRunCard(summary DryRunSummary) string {
 	sb.WriteString("\n")
 	sb.WriteString("  " + safetyBadge + "  " + profileBadge + "\n\n")
 
+	protoLines := wrapList(summary.Protocols, 58, "                       ")
+
 	content := fmt.Sprintf(
 		"  Scope Evaluation:    %s in-scope targets  |  %s dropped out-of-scope\n"+
 			"  Speed Profile:       %s (%d workers, %.0f packets/sec max)\n"+
@@ -299,7 +301,7 @@ func RenderDryRunCard(summary DryRunSummary) string {
 		SuccessStyle.Render(fmt.Sprintf("%d", summary.InScopeCount)),
 		WarningStyle.Render(fmt.Sprintf("%d", summary.DroppedCount)),
 		summary.ProfileName, summary.Workers, summary.Rate,
-		strings.Join(summary.Protocols, ", "),
+		protoLines,
 	)
 
 	box := lipgloss.NewStyle().
@@ -310,6 +312,30 @@ func RenderDryRunCard(summary DryRunSummary) string {
 
 	sb.WriteString(box + "\n\n")
 	return sb.String()
+}
+
+func wrapList(items []string, maxWidth int, indent string) string {
+	if len(items) == 0 {
+		return "none"
+	}
+	var lines []string
+	cur := ""
+	for _, it := range items {
+		cand := it
+		if cur != "" {
+			cand = cur + ", " + it
+		}
+		if len(cand) > maxWidth && cur != "" {
+			lines = append(lines, cur+",")
+			cur = it
+		} else {
+			cur = cand
+		}
+	}
+	if cur != "" {
+		lines = append(lines, cur)
+	}
+	return strings.Join(lines, "\n"+indent)
 }
 
 // DoctorCheck represents a single pre-flight diagnostic result.
