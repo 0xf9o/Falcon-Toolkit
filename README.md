@@ -1,173 +1,243 @@
 <div align="center">
-  <h1>Falcon ToolKit</h1>
-  <p>Evidence-first network discovery, protocol interrogation, and attack-path assessment platform.</p>
+
+  <h1>FALCON TOOLKIT</h1>
+  <p><strong>Unified IT, Core Network &amp; Industrial OT/ICS Assessment Engine (v4.0.0)</strong></p>
   <p>
+    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-v4.0.0-00D2FF?style=flat-square" alt="Version v4.0.0" /></a>
     <a href="https://golang.org"><img src="https://img.shields.io/badge/Go-1.22+-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go 1.22+" /></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg?style=flat-square" alt="Apache 2.0 License" /></a>
-    <a href="#"><img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Windows%20%7C%20macOS-22272e?style=flat-square" alt="Platform Support" /></a>
-    <a href="#"><img src="https://img.shields.io/badge/Storage-Authoritative_SQLite-38bdf8?style=flat-square" alt="Authoritative SQLite" /></a>
-    <a href="#"><img src="https://img.shields.io/badge/Engine-Concurrent_Worker_Pool-6366f1?style=flat-square" alt="Worker Pool Engine" /></a>
+    <a href="#"><img src="https://img.shields.io/badge/CGO-disabled-10B981?style=flat-square" alt="CGO disabled" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-6366F1?style=flat-square" alt="Apache 2.0 License" /></a>
   </p>
+  <p>
+    <a href="#overview">Overview</a> |
+    <a href="#architecture">Architecture</a> |
+    <a href="#capabilities-matrix">Capabilities</a> |
+    <a href="#ot-safety-profiles">Safety Profiles</a> |
+    <a href="#quick-start--end-to-end-workflow">Quick Start</a> |
+    <a href="#command-reference">Commands</a> |
+    <a href="#rest-api--sse-event-streaming">API &amp; SSE</a> |
+    <a href="#custom-yaml-rules">YAML Rules</a>
+  </p>
+  <br />
+  <img src="assets/demo.gif" alt="Falcon ToolKit v4.0.0 Demo" width="90%" />
 </div>
 
 ---
 
 ## Overview
 
-Falcon ToolKit is a high-performance network intelligence and security assessment framework written in Go. It enables authorized security operators, system administrators, and infrastructure engineers to perform deterministic host discovery, deep protocol interrogation, scope-bounded port audits, identity fusion, and graph-based attack path modeling without external runtime dependencies.
+Falcon ToolKit v4.0.0 is a pure-Go, zero-CGO security assessment framework and headless engine built for converged **Enterprise IT**, **Core Networking**, and **Industrial OT/ICS** environments. It serves both as an instant-run terminal operator tool (`go run .`) and as the decoupled core engine for cross-platform Desktop UI integrations via a real-time EventBus and Server-Sent Events (SSE) bridge.
+
+Core capabilities include:
+- **IT / Core Net / OT Convergence:** Read-only protocol fingerprinting across enterprise directories, databases, containers, L2/L3 core networking, and sensitive ICS/SCADA fieldbus controllers.
+- **IT-to-OT Pivot Detection:** Automatic graph flagging of Dual-Homed Hosts, Jump/Bastion servers, and Historians acting as cross-zone Choke Points.
+- **Behavioral Drift Detection:** Workspace-isolated SQLite baselines (`baseline save` / `diff`) identifying rogue hosts, newly opened or closed ports, MAC changes, and TLS certificate SHA-256 rotations.
+- **What-If Blast Radius & Containment:** Dijkstra attack-path simulation (`simulate compromise` / `simulate block`) with direct firewall ACL generation (`iptables`, `nftables`, `cisco`).
 
 ---
 
-## How to Use
+## Architecture
 
-### Method 1 - Interactive Controller (Recommended)
-
-The interactive REPL controller (`falcon-ctl`) provides live autocompletion, real-time command evaluation, scope validation, and embedded analytics listeners.
-
-1. Launch the interactive session:
-   ```bash
-   falcon-ctl
-   ```
-
-2. Establish operational scope and target lists:
-   ```text
-   falcon> scope add 10.10.0.0/16
-   falcon> scope add 192.168.1.0/24
-   falcon> target add 10.10.10.5
-   falcon> target list
-   ```
-
-3. Execute audits and inspect graph relationships:
-   ```text
-   falcon> run audit --workers 64
-   falcon> show matrix
-   falcon> show graph --target 10.10.10.5
-   falcon> serve --port 8080
-   ```
-
----
-
-### Method 2 - Direct CLI Automation
-
-The standalone CLI binary (`falcon`) provides non-interactive command execution for automated assessment pipelines and CI/CD integration.
-
-1. Initialize a dedicated workspace:
-   ```bash
-   falcon workspace create internal-audit
-   falcon scope add --cidr 10.10.0.0/16
-   ```
-
-2. Import third-party reconnaissance outputs or seed targets:
-   ```bash
-   falcon import --format nmap --file network-scan.xml
-   ```
-
-3. Run targeted assessment and export structured evidence:
-   ```bash
-   falcon assess --targets 10.10.0.0/24 --rate 500 --output evidence.json
-   falcon report --format html --out assessment-report.html
-   ```
+```text
++-----------------------------------------------------------------------------+
+|                              INTERFACE LAYER                                |
+|   Interactive REPL (ergochat/readline)   |   Scriptable CLI (--json/--jsonl) |
+|   REST + SSE Bridge (internal/api)       |   Desktop Application Consumers  |
++--------------------------------------+--------------------------------------+
+                                       |
+                                       v
++-----------------------------------------------------------------------------+
+|                        THREAD-SAFE EVENTBUS (internal/engine/eventbus.go)   |
+|  target.discovered | service.identified | graph.updated | drift.detected    |
+|  scan.progress     | scope.blocked                                          |
++--------------------------------------+--------------------------------------+
+                                       |
+                                       v
++-----------------------------------------------------------------------------+
+|                         FALCON CORE ENGINE (internal/engine)                |
+|  ScopeGuard | Adaptive Throttler | AttackGraph & Choke Points | Simulator   |
+|  FusionEngine | Drift Engine | Embedded YAML RuleEngine (rules/ embed.FS)   |
++--------------------------------------+--------------------------------------+
+                                       |
+                 +---------------------+---------------------+
+                 v                                           v
++-----------------------------------+     +-----------------------------------+
+|     PURE-GO PROBES (protocols)    |     |    STORAGE & EVIDENCE (storage)   |
+|  IT: SMB, LDAP, RDP, WinRM, DBs   |     |  Workspaces (.falcon/workspaces)  |
+|  Net: L2 ARP/LLDP/CDP, DNS, TLS   |     |  Pure-Go SQLite (modernc.org)     |
+|  OT: Modbus, S7, OPC-UA, DNP3...  |     |  SHA-256 Evidence Manifests       |
++-----------------------------------+     +-----------------------------------+
+```
 
 ---
 
-### Method 3 - Headless Daemon & REST API
+## Capabilities Matrix
 
-Run the embedded HTTP daemon to power remote orchestration, continuous monitoring, and web-based reporting interfaces.
-
-1. Start the HTTP listener:
-   ```bash
-   falcon serve --bind 127.0.0.1:8080 --db ./falcon.db
-   ```
-
-2. Query live target state and reachability matrices:
-   ```bash
-   curl -s http://127.0.0.1:8080/api/v1/targets | jq .
-   curl -s http://127.0.0.1:8080/api/v1/matrix  | jq .
-   ```
-
----
-
-## Core Capabilities
-
-| Capability | Description | Status |
+| Domain | Capabilities &amp; Protocols | Safety &amp; Output |
 | :--- | :--- | :--- |
-| **Scope Guard Engine** | Hard boundary enforcement preventing out-of-scope packet transmission | Active |
-| **Worker Pool Engine** | Deterministic concurrency scheduler with configurable rate-limiting | Active |
-| **Protocol Handshakers** | Native protocol interrogation (SMB2 NTLM, SNMP, OT/ICS, TLS, SSH) | Active |
-| **Reachability Matrix** | Bi-directional visibility and ACL validation across enterprise subnets | Active |
-| **Attack Graph Engine** | Shortest-path exposure analysis using Dijkstra algorithm | Active |
-| **Identity Fusion** | Multi-attribute host correlation across MAC, NetBIOS, DNS, and IP drift | Active |
-| **Authoritative Storage** | Self-contained SQLite persistence with zero external service dependencies | Active |
-| **Multi-Format Export** | HTML, JSON, Markdown, and CSV structured reporting | Active |
+| **IT Infrastructure** | SMB2/NTLMSSP (445), LDAP/LDAPS RootDSE (389/636), RDP X.224 (3389), WinRM (5985/5986), SSH (22), HTTP/S (80/8080/443/8443), MSSQL (1433), PostgreSQL (5432), Redis (6379), Docker API (2375/2376), Kubernetes API (6443/10250) | Read-only banner/negotiation probes; zero exploitation |
+| **Core Networking** | Passive/Import L2 parsing (ARP, LLDP, CDP switch/VLAN mapping), TCP Smart Traceroute, Egress Port Tester, DNS Recursion Audit (53), SNMP MIB-2 (161), Deep TLS Inspection (SANs, expiry, weak ciphers, SHA-256 fingerprint) | Pure-Go sockets; no raw pcap/CGO driver required |
+| **OT / ICS** | Modbus TCP FC43 (502), Siemens S7comm COTP/0xF0 (102), BACnet/IP Who-Is (47808), EtherNet/IP ListIdentity (44818), OPC-UA Binary HEL (4840), DNP3 Link Status (20000), IEC-104 STARTDT (2404), MQTT CONNECT/CONNACK (1883/8883) | Read-only identification; auto-throttled to `ot-safe` |
+| **IT-to-OT Pivots** | Automatic Attack Graph classification of Dual-Homed Hosts, Jump/Bastion Servers, and Historians bridging IT and OT zones | Flagged as high-value **Choke Points** |
+| **Behavioral Drift** | Named SQLite snapshots (`baseline save`) and `diff` detecting rogue hosts, missing hosts, opened/closed ports, MAC swaps, and TLS SHA-256 changes | Emits real-time `drift.detected` events |
+| **What-If Simulation** | `simulate compromise <ip>` blast radius + `simulate block <src> <dst> --port <p>` risk reduction + `export firewall` (`iptables`, `nftables`, `cisco`) | Non-mutating graph clone evaluation |
+| **Evidence Integrity** | HTML, JSON, Markdown, and CSV report generation with automatic `<report>.manifest.json` SHA-256 cryptographic digest | Deterministic audit trail |
 
 ---
 
-## Protocol Engine Coverage
+## OT Safety Profiles
 
-Falcon ToolKit implements handshakes natively to extract banners, negotiate security levels, and identify configuration weaknesses without relying on external system utilities:
+Falcon enforces deterministic Token-Bucket rate limiting across four operational profiles (`--profile`):
 
-- **Active Directory & SMB:** Native SMB2/3 negotiation, NTLM challenge inspection (domain, OS build, NetBIOS name), and signing policy detection.
-- **SNMP Management:** Community string querying across SNMP v1, v2c, and v3 contexts.
-- **Industrial Control Systems (OT/ICS):** Modbus TCP unit ID inspection, Siemens S7 communication handshakes, BACnet device identification, and EtherNet/IP interrogation.
-- **Infrastructure Services:** TLS certificate chain verification, SSH banner and key exchange identification, and HTTP/S header auditing.
+| Profile | Initial Workers | Rate Limit | Timeout | Behavior |
+| :--- | :--- | :--- | :--- | :--- |
+| `adaptive` (Default) | 32 | 100 req/s | 2.0s | Starts at `balanced` on IT segments; **automatically throttles per target** to `ot-safe` (4 workers, 10 req/s, 5.0s) when any OT port or YAML OT signature responds |
+| `ot-safe` | 4 | 10 req/s | 5.0s | Strict low-rate pacing for fragile PLCs, RTUs, and serial gateways |
+| `balanced` | 32 | 100 req/s | 2.0s | Moderate concurrency for corporate IT and modern OT DMZ routers |
+| `fast` | 128 | 500 req/s | 1.0s | High-throughput assessments in isolated labs and IT data centers |
 
----
-
-## OpSec & Safety Controls
-
-- **Pre-Execution Scope Bounds:** Every destination IP address is evaluated against the configured CIDR scope prior to socket allocation. Out-of-scope targets are dropped at the engine layer.
-- **Deterministic Rate Limiting:** Global token-bucket pacing prevents network saturation, link congestion, and IDS/IPS alarm storms during active assessments.
-- **Bounded Worker Pool:** Fixed thread allocation avoids operating system socket exhaustion and resource starvation.
+Manual overrides `--workers <n>` and `--rate <n>` are available globally.
 
 ---
 
-## Installation & Building from Source
+## Quick Start &amp; End-to-End Workflow
 
-### Prerequisites
-
-- Go 1.22 or higher
-- GCC or compatible C compiler (for SQLite driver)
-
-### Build Commands
+Falcon ToolKit runs directly from source without `go build` or GCC:
 
 ```bash
-# Clone the repository
-git clone https://github.com/0xf9o/Falcon-Toolkit.git
-cd Falcon-Toolkit
+# 1. Verify runtime health, SQLite WAL storage, embedded YAML rules, and interfaces
+go run . doctor
 
-# Download dependencies
-go mod download
+# 2. Create and activate an isolated assessment workspace
+go run . ws create plant-alpha
+go run . ws use plant-alpha
 
-# Build both binaries
-go build -o bin/falcon ./cmd/falcon
-go build -o bin/falcon-ctl ./cmd/falcon-ctl
-```
+# 3. Enforce hard Scope Guard boundaries before any target is queued
+go run . scope include 10.10.0.0/16
+go run . scope exclude 10.10.99.0/24
 
-On Windows:
-```powershell
-go build -o bin\falcon.exe .\cmd\falcon
-go build -o bin\falcon-ctl.exe .\cmd\falcon-ctl
+# 4. Register targets and perform a zero-socket dry-run verification
+go run . target add 10.10.1.50 jump-historian01 jump,historian
+go run . target add 10.10.10.5 plc-siemens-01 ot,siemens
+go run . run audit --profile adaptive --dry-run
+
+# 5. Execute adaptive assessment and pipe structured JSON output with jq
+go run . run audit --profile adaptive --json | jq '.findings[] | {ip: .target_ip, port, service}'
+
+# 6. Save baseline snapshot and check for behavioral drift later
+go run . baseline save clean-commission
+go run . diff clean-commission
+
+# 7. Simulate compromise blast radius and test firewall containment
+go run . simulate compromise 10.10.1.50
+go run . simulate block 10.10.1.0/24 10.10.10.0/24 --port 502
+go run . export firewall --format nftables --src 10.10.1.0/24 --dst 10.10.10.0/24 --port 502
+
+# 8. Export signed HTML report + SHA-256 .manifest.json
+go run . report html plant-alpha-report.html
 ```
 
 ---
 
-## Troubleshooting & Verification
+## Command Reference
 
-- **Verify Database Schema:**
-  ```bash
-  falcon db verify
-  ```
-- **Check Scope Rules:**
-  ```bash
-  falcon scope list
-  ```
-- **Test Ingestion Parser:**
-  ```bash
-  falcon import --test --file fixtures/nmap-sample.xml
-  ```
+### Global Flags
+`--json` | `--jsonl` | `--quiet` (`-q`) | `--workspace <name>` (`-w`) | `--workers <n>` | `--rate <n>`
+
+### Core Commands
+
+| Command | REPL Alias | Description |
+| :--- | :--- | :--- |
+| `ws create\|use\|list\|delete <name>` | - | Manage isolated workspaces under `.falcon/workspaces/<name>/` |
+| `scope include\|exclude\|add\|list\|clear` | - | Manage hard Scope Guard inclusion/exclusion CIDR rules |
+| `target add\|remove\|list\|clear` | - | Register or list target hosts/CIDRs in the active workspace |
+| `run audit [--profile P] [--dry-run]` | `s` (`scan`) | Execute adaptive or profile-bounded IT/Net/OT assessment |
+| `run probe --target IP --port PORT` | - | Execute a single targeted protocol handshake |
+| `run net <traceroute\|egress\|dns> <target>` | - | Run pure-Go Core Networking diagnostics |
+| `assess --targets T [--profile P] [-o F]` | - | Non-interactive single-command pipeline with report export |
+| `baseline save <name> \| list` | - | Capture or list SQLite network snapshots |
+| `diff <baseline>` | `d` | Compare live state against baseline (rogue hosts, ports, MAC, TLS) |
+| `simulate compromise <ip>` | `sim` | List reachable assets, OT exposure, and shortest paths |
+| `simulate block <src> <dst> [--port P]` | `sim` | Calculate risk reduction percentage from a containment rule |
+| `export firewall --format <fmt>` | - | Generate `iptables`, `nftables`, or `cisco` IOS ACL containment rules |
+| `show <category>` | `g` (`graph`) | Inspect `targets`, `scope`, `matrix`, `identities`, `graph`, `chokepoints`, `rules`, `stats` |
+| `import <hosts\|l2> <file>` | - | Import target lists or passive ARP/LLDP/CDP neighbor tables |
+| `report <html\|json\|md\|csv> [out]` | - | Export evidence report with companion SHA-256 `.manifest.json` |
+| `serve [--bind ADDR]` | - | Launch headless REST + SSE EventBus API daemon |
+| `doctor` / `version` | - | Pre-flight diagnostics and runtime/storage details |
 
 ---
 
-## License
+## REST API &amp; SSE Event Streaming
 
-This project is licensed under the Apache License 2.0. See the [LICENSE](LICENSE) file for details.
+Start the headless daemon bridge for Desktop Applications or external tooling:
+
+```bash
+go run . serve --bind 127.0.0.1:8080
+```
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/v1/status` | Daemon health, active workspace, target/matrix counts, SSE subscriber count |
+| `GET` | `/api/v1/events` | Real-time **Server-Sent Events (SSE)** stream hooked directly into `EventBus` |
+| `GET` / `POST` | `/api/v1/targets` | List targets or register a scope-checked target |
+| `GET` | `/api/v1/matrix` | List discovered open ports, banners, and TLS SHA-256 fingerprints |
+| `GET` | `/api/v1/graph` | Return Attack Graph nodes, edges, and IT-to-OT Choke Points |
+| `GET` | `/api/v1/graph/path?source=X&amp;target=Y` | Calculate Dijkstra shortest attack path between two nodes |
+| `POST` | `/api/v1/simulate` | Run `compromise` or `block` What-If simulation (`{"mode": ...}`) |
+| `GET` | `/api/v1/diff?baseline=<name>` | List baselines or return Behavioral Drift report against `<name>` |
+| `GET` / `POST` | `/api/v1/scope` | List or append Scope Guard CIDR boundaries |
+| `GET` / `POST` | `/api/v1/workspaces` | List, create, switch (`use`), or delete isolated workspaces |
+
+---
+
+## Custom YAML Rules
+
+Signature rules live under `rules/it/`, `rules/net/`, and `rules/ot/` and are compiled into the binary via `go:embed` (`rules/embed.go`). Any rule placed under `rules/ot/` automatically triggers `ot-safe` adaptive throttling when matched.
+
+Example (`rules/ot/modbus.yaml`):
+
+```yaml
+id: ot-modbus-tcp
+name: Modbus TCP Industrial Controller
+category: ot
+severity: high
+protocol: Modbus-TCP
+ports:
+  - 502
+proto: tcp
+is_ot: true
+match_banners:
+  - modbus
+  - schneider
+  - modicon
+  - unit id
+description: Unauthenticated Modbus TCP service exposing PLC coils and holding registers.
+remediation: Isolate behind an industrial firewall and permit access only from authorized SCADA/HMI peers.
+```
+
+---
+
+## Development &amp; Testing
+
+```bash
+# Run full unit test suite
+go test ./...
+
+# Run with Go race detector (on hosts with CGO/GCC toolchain available)
+go test -race ./...
+
+# Static analysis
+go vet ./...
+
+# Override workspace SQLite path for custom automation
+FALCON_DB=/tmp/custom-falcon.db go run . doctor
+```
+
+---
+
+## Legal Disclaimer &amp; License
+
+Falcon ToolKit is intended strictly for authorized security assessments, network segmentation validation, and defensive infrastructure auditing. Operators are solely responsible for obtaining written authorization and enforcing Scope Guard rules prior to executing active probes.
+
+Licensed under the **Apache License 2.0**. See [LICENSE](LICENSE) for full terms.
