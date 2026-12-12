@@ -45,8 +45,6 @@
 
 <div align="center">
   <img src="assets/demo.gif" alt="Falcon ToolKit v4.0.0 Terminal Demo" width="92%" />
-  <br />
-  <sub>Terminal recording script available at <a href="assets/demo.tape"><code>assets/demo.tape</code></a> (render with Charm <code>vhs</code>).</sub>
 </div>
 
 ---
